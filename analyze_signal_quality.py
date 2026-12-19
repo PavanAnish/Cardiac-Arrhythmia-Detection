@@ -105,3 +105,44 @@ for i in top_indices[:3]:
     plt.close(fig)
 
 print("\nQUALITY ANALYSIS COMPLETED")
+
+
+# Exploratory per-record quality flags. These are screening thresholds, not
+# validated exclusion criteria; raw X remains unchanged.
+print("\n7. EXPLORATORY QUALITY FLAGS")
+peak_per_lead = np.max(np.abs(X), axis=1)
+record_peak = peak_per_lead.max(axis=1)
+lead_peak = peak_per_lead.argmax(axis=1)
+
+# Flag lead-level absolute excursions above 5 mV.
+large_excursion = peak_per_lead > 5.0
+
+# Flag sustained offset/drift: compare robust medians in first/last seconds,
+# and range of 1-second medians. These detect candidates, not diagnoses.
+seconds = X.reshape(len(X), 10, 100, X.shape[2])
+sec_medians = np.median(seconds, axis=2)
+end_shift = np.abs(sec_medians[:, -1, :] - sec_medians[:, 0, :])
+sustained_drift = (end_shift > 1.0) | ((sec_medians.max(axis=1) - sec_medians.min(axis=1)) > 2.0)
+
+# Mark abrupt sample-to-sample changes above 5 mV as a separate candidate.
+max_step = np.max(np.abs(np.diff(X, axis=1)), axis=(1, 2))
+step_candidate = max_step > 5.0
+
+quality = pd.DataFrame({
+    "ecg_id": ecg_ids, "patient_id": patient_ids, "afib": y,
+    "peak_abs_mV": record_peak,
+    "peak_lead": [leads[j] for j in lead_peak],
+    "max_adjacent_step_mV": max_step,
+    "large_excursion_gt5mV": large_excursion.any(axis=1),
+    "sustained_drift_candidate": sustained_drift.any(axis=1),
+    "abrupt_step_candidate": step_candidate,
+})
+report_path = Path("data/quality_reports/pilot_quality_flags.csv")
+quality.to_csv(report_path, index=False)
+for label, group in quality.groupby("afib"):
+    print(f"AFIB={label}: n={len(group)}, >5mV={group.large_excursion_gt5mV.sum()}, "
+          f"drift candidates={group.sustained_drift_candidate.sum()}, "
+          f"abrupt-step candidates={group.abrupt_step_candidate.sum()}")
+print("Flagged record details:")
+print(quality.loc[quality.iloc[:, 6:].any(axis=1)].to_string(index=False))
+print("Saved:", report_path)
