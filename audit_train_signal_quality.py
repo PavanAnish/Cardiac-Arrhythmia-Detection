@@ -5,11 +5,13 @@ not validated criteria for exclusion or correction. Missing records are fetched
 from the official PTB-XL 1.0.3 PhysioNet path and results are checkpointed.
 """
 import ast
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-import urllib.request
+import threading
 
 import numpy as np
 import pandas as pd
+import requests
 import wfdb
 
 DATA = Path("data")
@@ -32,42 +34,68 @@ if OUTPUT.exists():
 pending = df[~df.ecg_id.astype(int).isin(done)]
 print(f"Training-fold records: {len(df)}; already audited: {len(done)}; pending: {len(pending)}")
 
+_thread_local = threading.local()
+
+
+def _get_session():
+    if not hasattr(_thread_local, "session"):
+        _thread_local.session = requests.Session()
+    return _thread_local.session
+
+
 def get_record(relative):
     path = WAVE / relative
     path.parent.mkdir(parents=True, exist_ok=True)
+    session = _get_session()
     for ext in (".hea", ".dat"):
         dest = Path(str(path) + ext)
         if not dest.exists():
-            urllib.request.urlretrieve(BASE_URL + relative + ext, dest)
+            resp = session.get(BASE_URL + relative + ext, timeout=30)
+            resp.raise_for_status()
+            tmp = dest.with_suffix(ext + ".tmp")
+            tmp.write_bytes(resp.content)
+            tmp.replace(dest)
     return path
 
-for count, (_, row) in enumerate(pending.iterrows(), start=1):
-    try:
-        signal, meta = wfdb.rdsamp(str(get_record(row.filename_lr)))
-        if signal.shape != (1000, 12) or meta["fs"] != 100:
-            raise ValueError(f"Unexpected shape/rate: {signal.shape}/{meta['fs']}")
-        # Ten 1-second windows; robust median tracks slow baseline movement.
-        sec = signal.reshape(10, 100, 12)
-        med = np.median(sec, axis=1)
-        peaks = np.max(np.abs(signal), axis=0)
-        drift = (np.abs(med[-1] - med[0]) > 1.0) | ((med.max(axis=0) - med.min(axis=0)) > 2.0)
-        steps = np.max(np.abs(np.diff(signal, axis=0)))
-        peak_lead = int(np.argmax(peaks))
-        result = {
-            "ecg_id": int(row.ecg_id), "patient_id": row.patient_id,
-            "strat_fold": int(row.strat_fold), "afib": int(row.has_afib),
-            "peak_abs_mV": float(peaks.max()), "peak_lead": LEADS[peak_lead],
-            "max_adjacent_step_mV": float(steps),
-            "large_excursion_gt5mV": bool((peaks > 5.0).any()),
-            "sustained_drift_candidate": bool(drift.any()),
-            "abrupt_step_candidate": bool(steps > 5.0),
-            "finite": bool(np.isfinite(signal).all()),
-        }
-        pd.DataFrame([result]).to_csv(OUTPUT, mode="a", header=not OUTPUT.exists(), index=False)
-    except Exception as e:
-        print(f"FAILED ECG {row.ecg_id}: {e}")
-    if count % 250 == 0:
-        print(f"Processed pending {count}/{len(pending)}")
+
+def audit_one(row):
+    signal, meta = wfdb.rdsamp(str(get_record(row.filename_lr)))
+    if signal.shape != (1000, 12) or meta["fs"] != 100:
+        raise ValueError(f"Unexpected shape/rate: {signal.shape}/{meta['fs']}")
+    # Ten 1-second windows; robust median tracks slow baseline movement.
+    sec = signal.reshape(10, 100, 12)
+    med = np.median(sec, axis=1)
+    peaks = np.max(np.abs(signal), axis=0)
+    drift = (np.abs(med[-1] - med[0]) > 1.0) | ((med.max(axis=0) - med.min(axis=0)) > 2.0)
+    steps = np.max(np.abs(np.diff(signal, axis=0)))
+    peak_lead = int(np.argmax(peaks))
+    return {
+        "ecg_id": int(row.ecg_id), "patient_id": row.patient_id,
+        "strat_fold": int(row.strat_fold), "afib": int(row.has_afib),
+        "peak_abs_mV": float(peaks.max()), "peak_lead": LEADS[peak_lead],
+        "max_adjacent_step_mV": float(steps),
+        "large_excursion_gt5mV": bool((peaks > 5.0).any()),
+        "sustained_drift_candidate": bool(drift.any()),
+        "abrupt_step_candidate": bool(steps > 5.0),
+        "finite": bool(np.isfinite(signal).all()),
+    }
+
+
+batch = []
+with ThreadPoolExecutor(max_workers=16) as pool:
+    futures = {pool.submit(audit_one, row): row.ecg_id for _, row in pending.iterrows()}
+    for count, fut in enumerate(as_completed(futures), start=1):
+        ecg_id = futures[fut]
+        try:
+            batch.append(fut.result())
+        except Exception as e:
+            print(f"FAILED ECG {ecg_id}: {e}")
+        if len(batch) >= 50 or count == len(pending):
+            if batch:
+                pd.DataFrame(batch).to_csv(OUTPUT, mode="a", header=not OUTPUT.exists(), index=False)
+                batch.clear()
+        if count % 250 == 0 or count == len(pending):
+            print(f"Processed pending {count}/{len(pending)}", flush=True)
 
 if OUTPUT.exists():
     result = pd.read_csv(OUTPUT)
