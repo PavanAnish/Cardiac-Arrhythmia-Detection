@@ -8,6 +8,7 @@ import ast
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 import threading
+import time
 
 import numpy as np
 import pandas as pd
@@ -50,11 +51,18 @@ def get_record(relative):
     for ext in (".hea", ".dat"):
         dest = Path(str(path) + ext)
         if not dest.exists():
-            resp = session.get(BASE_URL + relative + ext, timeout=30)
-            resp.raise_for_status()
-            tmp = dest.with_suffix(ext + ".tmp")
-            tmp.write_bytes(resp.content)
-            tmp.replace(dest)
+            for attempt in range(4):
+                try:
+                    resp = session.get(BASE_URL + relative + ext, timeout=30)
+                    resp.raise_for_status()
+                    tmp = dest.with_suffix(ext + ".tmp")
+                    tmp.write_bytes(resp.content)
+                    tmp.replace(dest)
+                    break
+                except Exception:
+                    if attempt == 3:
+                        raise
+                    time.sleep(1.5 * (attempt + 1))
     return path
 
 
@@ -82,7 +90,7 @@ def audit_one(row):
 
 
 batch = []
-with ThreadPoolExecutor(max_workers=16) as pool:
+with ThreadPoolExecutor(max_workers=8) as pool:
     futures = {pool.submit(audit_one, row): row.ecg_id for _, row in pending.iterrows()}
     for count, fut in enumerate(as_completed(futures), start=1):
         ecg_id = futures[fut]
