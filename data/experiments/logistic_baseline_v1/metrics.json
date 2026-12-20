@@ -1,0 +1,78 @@
+{
+  "run_id": "logistic_baseline_v1",
+  "created_utc": "2026-12-20T10:52:30.502805+00:00",
+  "research_disclaimer": "Research-only prototype; not a clinically validated diagnostic system.",
+  "seed": 42,
+  "feature_definition": "per-lead mean,std,min,max,RMS,abs-Q95,abs-Q99",
+  "preprocessing": "raw_mV_unfiltered_unnormalized",
+  "sampling_rate_hz": 100,
+  "samples_per_record": 1000,
+  "lead_order": [
+    "I",
+    "II",
+    "III",
+    "aVR",
+    "aVL",
+    "aVF",
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V6"
+  ],
+  "hyperparameters": {
+    "imputer": "median",
+    "scaler": "StandardScaler",
+    "C": 1.0,
+    "max_iter": 2000
+  },
+  "package_versions": {
+    "numpy": "2.0.2",
+    "pandas": "2.3.3",
+    "scikit_learn": "1.6.1",
+    "wfdb": "4.3.1"
+  },
+  "train_records": 17418,
+  "validation_records": 2183,
+  "train_patients": 15023,
+  "validation_patients": 1942,
+  "validation_prevalence": 0.06917086578103528,
+  "threshold_rule": "maximize_sensitivity_subject_to_specificity_at_least_0.90_on_fold_9",
+  "results": [
+    {
+      "class_weight": "none",
+      "positive_weight": 1.0,
+      "threshold": 0.12345696742902473,
+      "specificity_constraint_met": true,
+      "validation_auroc": 0.7662238619179226,
+      "validation_auprc": 0.2304179563732212,
+      "sensitivity": 0.44370860927152317,
+      "specificity": 0.9010826771653543,
+      "precision": 0.25,
+      "f1": 0.3198090692124105,
+      "brier": 0.05954731640715767,
+      "tn": 1831,
+      "fp": 201,
+      "fn": 84,
+      "tp": 67
+    },
+    {
+      "class_weight": "balanced_ratio",
+      "positive_weight": 13.383154417836499,
+      "threshold": 0.6659548224269347,
+      "specificity_constraint_met": true,
+      "validation_auroc": 0.7659175053449446,
+      "validation_auprc": 0.2231209248729258,
+      "sensitivity": 0.423841059602649,
+      "specificity": 0.9010826771653543,
+      "precision": 0.24150943396226415,
+      "f1": 0.3076923076923077,
+      "brier": 0.188370398070103,
+      "tn": 1831,
+      "fp": 201,
+      "fn": 87,
+      "tp": 64
+    }
+  ]
+}

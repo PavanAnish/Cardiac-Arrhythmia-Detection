@@ -1,0 +1,103 @@
+{
+  "run_id": "resnet1d_baseline_v1",
+  "created_utc": "2026-12-20T11:05:55.167941+00:00",
+  "research_disclaimer": "Research-only prototype; not a clinically validated diagnostic system.",
+  "seed": 42,
+  "device": "mps",
+  "architecture": {
+    "type": "ResNet1D",
+    "in_channels": 12,
+    "stem_kernel": 15,
+    "stage_channels": [
+      32,
+      64,
+      128
+    ],
+    "blocks_per_stage": 2,
+    "block_kernel": 7,
+    "global_pool": "adaptive_average",
+    "dropout": 0.3
+  },
+  "preprocessing": "raw_mV_unfiltered_unnormalized",
+  "sampling_rate_hz": 100,
+  "samples_per_record": 1000,
+  "lead_order": [
+    "I",
+    "II",
+    "III",
+    "aVR",
+    "aVL",
+    "aVF",
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V6"
+  ],
+  "hyperparameters": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 64,
+    "max_epochs": 50,
+    "early_stopping_patience": 8,
+    "checkpoint_metric": "validation_auprc",
+    "loss": "BCEWithLogitsLoss"
+  },
+  "package_versions": {
+    "numpy": "2.0.2",
+    "pandas": "2.3.3",
+    "scikit_learn": "1.6.1",
+    "torch": "2.8.0",
+    "wfdb": "4.3.1"
+  },
+  "train_records": 17418,
+  "validation_records": 2183,
+  "train_patients": 15023,
+  "validation_patients": 1942,
+  "validation_prevalence": 0.06917086243629456,
+  "threshold_rule": "maximize_sensitivity_subject_to_specificity_at_least_0.90_on_fold_9",
+  "results": [
+    {
+      "class_weight": "none",
+      "positive_weight": 1.0,
+      "best_epoch": 4,
+      "epochs_trained": 12,
+      "threshold": 0.02517923340201378,
+      "specificity_constraint_met": true,
+      "validation_auroc": 0.9885931063252855,
+      "validation_auprc": 0.8738982371153526,
+      "sensitivity": 0.9735099337748344,
+      "specificity": 0.9202755905511811,
+      "precision": 0.47572815533980584,
+      "f1": 0.6391304347826087,
+      "brier": 0.016772279302990776,
+      "tn": 1870,
+      "fp": 162,
+      "fn": 4,
+      "tp": 147,
+      "checkpoint_path": "data/experiments/resnet1d_baseline_v1/best_none.pt"
+    },
+    {
+      "class_weight": "balanced_ratio",
+      "positive_weight": 13.383154417836499,
+      "best_epoch": 5,
+      "epochs_trained": 13,
+      "threshold": 0.07849875092506409,
+      "specificity_constraint_met": true,
+      "validation_auroc": 0.9900368931532565,
+      "validation_auprc": 0.8680943435262787,
+      "sensitivity": 0.9801324503311258,
+      "specificity": 0.9035433070866141,
+      "precision": 0.43023255813953487,
+      "f1": 0.597979797979798,
+      "brier": 0.030013291769500478,
+      "tn": 1836,
+      "fp": 196,
+      "fn": 3,
+      "tp": 148,
+      "checkpoint_path": "data/experiments/resnet1d_baseline_v1/best_balanced_ratio.pt"
+    }
+  ]
+}

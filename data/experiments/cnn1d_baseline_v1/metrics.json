@@ -1,0 +1,107 @@
+{
+  "run_id": "cnn1d_baseline_v1",
+  "created_utc": "2026-12-20T10:58:03.985642+00:00",
+  "research_disclaimer": "Research-only prototype; not a clinically validated diagnostic system.",
+  "seed": 42,
+  "device": "mps",
+  "architecture": {
+    "type": "CompactCNN1D",
+    "in_channels": 12,
+    "channels": [
+      32,
+      64,
+      128
+    ],
+    "kernel_sizes": [
+      15,
+      9,
+      5
+    ],
+    "batch_norm": true,
+    "pooling": "max_pool_2",
+    "global_pool": "adaptive_average",
+    "dropout": 0.3
+  },
+  "preprocessing": "raw_mV_unfiltered_unnormalized",
+  "sampling_rate_hz": 100,
+  "samples_per_record": 1000,
+  "lead_order": [
+    "I",
+    "II",
+    "III",
+    "aVR",
+    "aVL",
+    "aVF",
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V6"
+  ],
+  "hyperparameters": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 64,
+    "max_epochs": 50,
+    "early_stopping_patience": 8,
+    "checkpoint_metric": "validation_auprc",
+    "loss": "BCEWithLogitsLoss"
+  },
+  "package_versions": {
+    "numpy": "2.0.2",
+    "pandas": "2.3.3",
+    "scikit_learn": "1.6.1",
+    "torch": "2.8.0",
+    "wfdb": "4.3.1"
+  },
+  "train_records": 17418,
+  "validation_records": 2183,
+  "train_patients": 15023,
+  "validation_patients": 1942,
+  "validation_prevalence": 0.06917086243629456,
+  "threshold_rule": "maximize_sensitivity_subject_to_specificity_at_least_0.90_on_fold_9",
+  "results": [
+    {
+      "class_weight": "none",
+      "positive_weight": 1.0,
+      "best_epoch": 18,
+      "epochs_trained": 26,
+      "threshold": 0.01832703873515129,
+      "specificity_constraint_met": true,
+      "validation_auroc": 0.9835708139959326,
+      "validation_auprc": 0.8740782084060618,
+      "sensitivity": 0.9602649006622517,
+      "specificity": 0.9335629921259843,
+      "precision": 0.5178571428571429,
+      "f1": 0.6728538283062645,
+      "brier": 0.01597538002979887,
+      "tn": 1897,
+      "fp": 135,
+      "fn": 6,
+      "tp": 145,
+      "checkpoint_path": "data/experiments/cnn1d_baseline_v1/best_none.pt"
+    },
+    {
+      "class_weight": "balanced_ratio",
+      "positive_weight": 13.383154417836499,
+      "best_epoch": 18,
+      "epochs_trained": 26,
+      "threshold": 0.21958480775356293,
+      "specificity_constraint_met": true,
+      "validation_auroc": 0.9850178599363821,
+      "validation_auprc": 0.8330000902798278,
+      "sensitivity": 0.9668874172185431,
+      "specificity": 0.9448818897637795,
+      "precision": 0.5658914728682171,
+      "f1": 0.7139364303178484,
+      "brier": 0.028619892367303983,
+      "tn": 1920,
+      "fp": 112,
+      "fn": 5,
+      "tp": 146,
+      "checkpoint_path": "data/experiments/cnn1d_baseline_v1/best_balanced_ratio.pt"
+    }
+  ]
+}
