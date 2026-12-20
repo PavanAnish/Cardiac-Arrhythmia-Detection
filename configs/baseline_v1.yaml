@@ -1,0 +1,41 @@
+# Frozen starting settings for CardioSense AFIB annotation detection.
+# Fold 10 must not be loaded during development/model selection.
+task: afib_annotation_presence
+sampling_rate_hz: 100
+samples_per_record: 1000
+lead_order: [I, II, III, aVR, aVL, aVF, V1, V2, V3, V4, V5, V6]
+splits:
+  train_folds: [1, 2, 3, 4, 5, 6, 7, 8]
+  validation_fold: 9
+  test_fold: 10
+seed: 42
+primary_metrics: [auroc, auprc]
+secondary_metrics: [sensitivity, specificity, precision, f1, confusion_matrix, brier_score]
+threshold_selection:
+  source: validation_only
+  rule: maximize_sensitivity_subject_to_specificity_at_least
+  minimum_specificity: 0.90
+class_weight_comparison:
+  - none
+  - training_negative_count_over_positive_count
+logistic_regression:
+  features: [per_lead_mean, per_lead_std, per_lead_min, per_lead_max, per_lead_rms, per_lead_abs_q95, per_lead_abs_q99]
+  scaling: StandardScaler_fit_on_training_only
+  C: 1.0
+  max_iter: 2000
+cnn1d:
+  channels: [32, 64, 128]
+  kernel_sizes: [15, 9, 5]
+  pooling: max_pool_2
+  global_pool: adaptive_average
+  dropout: 0.30
+  optimizer: AdamW
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  batch_size: 64
+  max_epochs: 50
+  early_stopping_patience: 8
+  checkpoint_metric: validation_auprc
+  loss: binary_cross_entropy_with_logits
+  input_normalization: none_raw_mV
+quality_flags: metadata_only_no_exclusion
