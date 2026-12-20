@@ -1,0 +1,125 @@
+{
+  "research_disclaimer": "Exploratory attribution on fold 9 only; not clinical validation.",
+  "model": "ResNet1D (none)",
+  "cases": [
+    {
+      "case_type": "True_Positive_HighConf",
+      "ecg_id": 5330,
+      "true_label": 1,
+      "predicted_prob": 0.9980073571205139,
+      "threshold": 0.02517923340201378,
+      "scp_codes": {
+        "ASMI": 15.0,
+        "LVH": 100.0,
+        "ISC_": 100.0,
+        "AFIB": 0.0
+      },
+      "top_3_occlusion_leads": [
+        {
+          "lead": "V5",
+          "occluded_prob": 0.996713399887085,
+          "prob_drop": 0.001293957233428955
+        },
+        {
+          "lead": "V3",
+          "occluded_prob": 0.9975146055221558,
+          "prob_drop": 0.0004927515983581543
+        },
+        {
+          "lead": "I",
+          "occluded_prob": 0.9984462857246399,
+          "prob_drop": -0.00043892860412597656
+        }
+      ],
+      "plot_path": "data/experiments/explainability_v1/True_Positive_HighConf_ecg_5330.png"
+    },
+    {
+      "case_type": "False_Positive_Confounder",
+      "ecg_id": 3905,
+      "true_label": 0,
+      "predicted_prob": 0.9970665574073792,
+      "threshold": 0.02517923340201378,
+      "scp_codes": {
+        "LVH": 100.0,
+        "ISC_": 100.0,
+        "SR": 0.0
+      },
+      "top_3_occlusion_leads": [
+        {
+          "lead": "V2",
+          "occluded_prob": 0.9931723475456238,
+          "prob_drop": 0.003894209861755371
+        },
+        {
+          "lead": "V6",
+          "occluded_prob": 0.9944696426391602,
+          "prob_drop": 0.002596914768218994
+        },
+        {
+          "lead": "I",
+          "occluded_prob": 0.9958217144012451,
+          "prob_drop": 0.0012448430061340332
+        }
+      ],
+      "plot_path": "data/experiments/explainability_v1/False_Positive_Confounder_ecg_3905.png"
+    },
+    {
+      "case_type": "False_Negative_Missed",
+      "ecg_id": 7191,
+      "true_label": 1,
+      "predicted_prob": 0.0012121605686843395,
+      "threshold": 0.02517923340201378,
+      "scp_codes": {
+        "NST_": 100.0,
+        "LVOLT": 0.0,
+        "AFIB": 0.0
+      },
+      "top_3_occlusion_leads": [
+        {
+          "lead": "V1",
+          "occluded_prob": 0.0027164139319211245,
+          "prob_drop": -0.001504253363236785
+        },
+        {
+          "lead": "V4",
+          "occluded_prob": 0.0022385057527571917,
+          "prob_drop": -0.0010263451840728521
+        },
+        {
+          "lead": "II",
+          "occluded_prob": 0.0021417089737951756,
+          "prob_drop": -0.000929548405110836
+        }
+      ],
+      "plot_path": "data/experiments/explainability_v1/False_Negative_Missed_ecg_7191.png"
+    },
+    {
+      "case_type": "True_Negative_LowConf",
+      "ecg_id": 12869,
+      "true_label": 0,
+      "predicted_prob": 3.1925344501360087e-07,
+      "threshold": 0.02517923340201378,
+      "scp_codes": {
+        "PACE": 100.0
+      },
+      "top_3_occlusion_leads": [
+        {
+          "lead": "II",
+          "occluded_prob": 2.313473714821157e-06,
+          "prob_drop": -1.994220269807556e-06
+        },
+        {
+          "lead": "aVF",
+          "occluded_prob": 5.721477691622567e-07,
+          "prob_drop": -2.5289432414865587e-07
+        },
+        {
+          "lead": "V2",
+          "occluded_prob": 5.482345954987977e-07,
+          "prob_drop": -2.2898115048519685e-07
+        }
+      ],
+      "plot_path": "data/experiments/explainability_v1/True_Negative_LowConf_ecg_12869.png"
+    }
+  ]
+}
