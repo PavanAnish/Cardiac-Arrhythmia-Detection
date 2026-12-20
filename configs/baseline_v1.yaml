@@ -26,7 +26,25 @@ logistic_regression:
 cnn1d:
   channels: [32, 64, 128]
   kernel_sizes: [15, 9, 5]
+  batch_norm: true  # Added in train_cnn1d_baseline.py for raw mV stability
   pooling: max_pool_2
+  global_pool: adaptive_average
+  dropout: 0.30
+  optimizer: AdamW
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  batch_size: 64
+  max_epochs: 50
+  early_stopping_patience: 8
+  checkpoint_metric: validation_auprc
+  loss: binary_cross_entropy_with_logits
+  input_normalization: none_raw_mV
+resnet1d:
+  stem_kernel: 15
+  stage_channels: [32, 64, 128]
+  blocks_per_stage: 2
+  block_kernel: 7
+  batch_norm: true
   global_pool: adaptive_average
   dropout: 0.30
   optimizer: AdamW

@@ -26,6 +26,7 @@ from train_resnet1d_baseline import ResNet1D
 ROOT = Path("data")
 EXP = ROOT / "experiments"
 LEADS = ["I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4", "V5", "V6"]
+EXPECTED_LEADS_UPPER = [lead.upper() for lead in LEADS]
 
 HTML_PAGE = """<!doctype html>
 <html lang="en">
@@ -59,7 +60,8 @@ HTML_PAGE = """<!doctype html>
   <div class="container">
     <div class="card">
       <h1>CardioSense: AFIB Annotation Detection Inspector</h1>
-      <p style="color:#94a3b8;margin-bottom:14px;">Frozen primary model: <code>ResNet1D (none)</code> | Operating threshold selected on Fold 9 (specificity &ge; 0.90): <code id="thr">—</code></p>
+      <p style="color:#94a3b8;margin-bottom:10px;">Frozen primary model: <code>ResNet1D (none)</code> (raw 100 Hz mV, no filtering/normalization) | Fold 9 threshold (specificity &ge; 0.90): <code id="thr">—</code></p>
+      <p style="color:#cbd5e1;font-size:13px;margin-bottom:14px;"><b>Scope &amp; Limitations:</b> Detects whether PTB-XL SCP codes include <code>AFIB</code>. A negative output means <i>no AFIB annotation</i>, not a healthy ECG. Model probability <code>p(AFIB)</code> is an uncalibrated/research score, not clinical certainty; at 6.92% prevalence on Fold 10, precision was 0.4850 (155 false positives across 2,046 non-AFIB ECGs, concentrated in rhythm confounders such as AFLT, PACE, PVC, SBRAD, and PAC). Grad-CAM and occlusion are exploratory only.</p>
       <div class="grid" id="summary-grid"></div>
     </div>
 
@@ -182,7 +184,27 @@ class CardioSenseState:
         if ecg_id not in self.val_by_id:
             return {"error": f"ECG ID {ecg_id} is not in validation fold 9."}
         row = self.val_by_id[ecg_id]
-        sig, _ = wfdb.rdsamp(str(ROOT / "waveforms" / row["filename_lr"]))
+        base_path = ROOT / "waveforms" / row["filename_lr"]
+        if not (base_path.with_suffix(".hea").is_file() and base_path.with_suffix(".dat").is_file()):
+            return {"error": f"Missing WFDB .hea/.dat files for ECG ID {ecg_id}."}
+        try:
+            sig, meta = wfdb.rdsamp(str(base_path))
+        except Exception as exc:
+            return {"error": f"Malformed or unreadable WFDB record for ECG ID {ecg_id}: {exc}"}
+
+        if sig.shape != (1000, 12):
+            return {"error": f"Unexpected signal shape {sig.shape}; expected (1000, 12)."}
+        if meta.get("fs") != 100:
+            return {"error": f"Unexpected sampling rate {meta.get('fs')} Hz; expected 100 Hz."}
+        sig_leads = [s.strip().upper() for s in meta.get("sig_name", [])]
+        if sig_leads != EXPECTED_LEADS_UPPER:
+            return {"error": f"Lead-order/name mismatch: {meta.get('sig_name')}."}
+        units = meta.get("units") or []
+        if units and any(str(u).strip().lower() != "mv" for u in units):
+            return {"error": f"Unexpected signal units {units}; expected mV."}
+        if not np.isfinite(sig).all():
+            return {"error": f"Non-finite values detected in ECG ID {ecg_id}."}
+
         x = torch.from_numpy(sig.T.astype(np.float32)).unsqueeze(0)
         prob, _logit, cam = compute_gradcam_1d(self.model, x)
         drops = compute_lead_occlusion(self.model, x, prob)

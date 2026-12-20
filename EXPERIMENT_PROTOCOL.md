@@ -58,3 +58,16 @@ For every experiment save: run ID, date, code revision, data manifest version, s
 ## 8. Open implementation choices
 
 Before the first training run, record the actual optimizer, learning rate, batch size, maximum epochs, early-stopping patience, and feature definitions for the classical baseline in a run configuration. These are implementation settings and must be fixed without looking at fold 10.
+
+## 9. Audit Trail & Implementation Deviations (2026-12-20)
+
+The sections above preserve the original pre-modeling protocol verbatim. The following implementation details and deviations occurred during execution and are recorded here for transparency:
+
+1. **Case-insensitive lead-name validation:** PTB-XL WFDB `.hea` files use uppercase `AVR`, `AVL`, `AVF` rather than `aVR`, `aVL`, `aVF`. `train_logistic_baseline.py`, `train_cnn1d_baseline.py`, `train_resnet1d_baseline.py`, and `evaluate_fold10_final.py` validate lead order case-insensitively against `[I, II, III, AVR, AVL, AVF, V1, V2, V3, V4, V5, V6]`.
+2. **CompactCNN1D BatchNorm1d:** `train_cnn1d_baseline.py` included `BatchNorm1d` after each `Conv1d` layer (before `ReLU` and `MaxPool1d(2)`) to stabilize activations on raw unnormalized mV inputs; `configs/baseline_v1.yaml` originally omitted `batch_norm`.
+3. **ResNet1D specification:** `train_resnet1d_baseline.py` used a `Conv1d(12→32, k=15)` + `BatchNorm1d` + `ReLU` + `MaxPool1d(2)` stem, 3 residual stages (`[32, 64, 128]`, 2 `BasicBlock1D`s per stage, `k=7`), `AdaptiveAvgPool1d(1)`, `Dropout(0.30)`, and the same optimizer/early-stopping settings as `CompactCNN1D`.
+4. **Primary model designation:** After fold 9 validation, calibration, and subgroup analyses (and prior to loading fold 10), `ResNet1D (none)` at frozen fold-9 threshold `0.02517923340201378` was designated primary, with `CompactCNN1D (none)` and `Logistic (none)` evaluated on fold 10 as frozen benchmarks.
+5. **Logistic baseline refit for fold 10:** `train_logistic_baseline.py` did not serialize a `.pkl` pipeline, so `evaluate_fold10_final.py` refit the identical deterministic pipeline (`SEED=42`, `SimpleImputer(median)` + `StandardScaler` + `LogisticRegression(C=1.0, max_iter=2000)`) on folds 1–8 in `float64` and applied the frozen fold-9 threshold (`0.12345696742902473`) to fold 10.
+6. **Bootstrap uncertainty unit:** `fold10_final_evaluation/metrics.json` recorded 1,000-resample *record-level* bootstrap 95% CIs. Because fold 10 has `2,198` records across `1,904` unique patients, *patient-level* cluster bootstrap 95% CIs were computed separately from the immutable `fold10_predictions_*.csv` files and saved in `fold10_final_evaluation/patient_level_bootstrap_cis.json`.
+7. **Manifest snapshot:** `ptbxl_afib_model_manifest.csv` was originally generated before folds 9–10 were downloaded (preserved as `ptbxl_afib_model_manifest_pre_download_snapshot.csv`) and regenerated post-download (`0` missing waveform pairs).
+8. **Fold 10 status:** Fold 10 has now been evaluated once for this v1 experiment. Any future model, preprocessing, or threshold changes require an independent external test cohort for an unbiased final claim.
